@@ -1,193 +1,84 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import FieldCanvas from './FieldCanvas';
+import MaskText from './MaskText';
+import { DUR, EASE } from '../tokens';
+import type { T } from '../i18n';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
+/** Vertical slot-machine roll. A hidden sizer keeps the width of the longest word. */
+const WordRoll: React.FC<{ words: string[] }> = ({ words }) => {
+  const reduce = useReducedMotion();
+  const list = [...words, words[0]];
+  const [i, setI] = useState(0);
+  const [snap, setSnap] = useState(false);
 
-interface HeroProps {
-  translations: any;
-}
-
-const Hero: React.FC<HeroProps> = ({ translations }) => {
-  const [displayText, setDisplayText] = useState('');
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  
-  const fullText = translations.hero.greeting;
-  const focusingOn = translations.hero.focusingOn;
-  const words = translations.hero.words;
-  
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mousePos = useRef({ x: -1000, y: -1000 });
-
-  // Typewriter effect
   useEffect(() => {
-    let index = 0;
-    const interval = setInterval(() => {
-      setDisplayText(fullText.slice(0, index));
-      index++;
-      if (index > fullText.length) clearInterval(interval);
-    }, 25);
-    return () => clearInterval(interval);
-  }, [fullText]);
+    if (reduce) return;
+    const id = window.setInterval(() => { setSnap(false); setI(p => p + 1); }, 2300);
+    return () => clearInterval(id);
+  }, [reduce, words]);
 
-  // Word cycler
-  useEffect(() => {
-    const wordInterval = setInterval(() => {
-      setCurrentWordIndex((prev) => (prev + 1) % words.length);
-    }, 2000);
-    return () => clearInterval(wordInterval);
-  }, [words.length]);
-
-  // Topographic Flow Lines Animation
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-
-    // Grid settings
-    const rows = 30;
-    const cols = 45;
-    const points: { x: number; y: number; ox: number; oy: number }[][] = [];
-
-    const initPoints = () => {
-      if (!containerRef.current) return;
-      width = containerRef.current.offsetWidth;
-      height = containerRef.current.offsetHeight;
-      canvas.width = width;
-      canvas.height = height;
-      points.length = 0;
-      for (let r = 0; r < rows; r++) {
-        const rowPoints = [];
-        for (let c = 0; c < cols; c++) {
-          const x = (c * width) / (cols - 1);
-          const y = (r * height) / (rows - 1);
-          rowPoints.push({ x, y, ox: x, oy: y });
-        }
-        points.push(rowPoints);
-      }
-    };
-
-    const animate = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      // Physics update
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = points[r][c];
-          const dx = mousePos.current.x - p.ox;
-          const dy = mousePos.current.y - p.oy;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const maxDist = 350; // Increased range for cursor interaction
-
-          if (dist < maxDist) {
-            const force = (maxDist - dist) / maxDist;
-            const angle = Math.atan2(dy, dx);
-            // Repel from mouse
-            p.x = p.ox - Math.cos(angle) * force * 55;
-            p.y = p.oy - Math.sin(angle) * force * 55;
-          } else {
-            // Return to origin
-            p.x += (p.ox - p.x) * 0.1;
-            p.y += (p.oy - p.y) * 0.1;
-          }
-        }
-      }
-
-      // Drawing styling: Slightly more visible grid
-      // Using 0.18 opacity for better visibility without being too dark
-      ctx.strokeStyle = 'rgba(71, 71, 79, 0.18)';
-      ctx.lineWidth = 0.9;
-
-      // Draw horizontal lines
-      for (let r = 0; r < rows; r++) {
-        ctx.beginPath();
-        ctx.moveTo(points[r][0].x, points[r][0].y);
-        for (let c = 1; c < cols; c++) {
-          const p = points[r][c];
-          ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-
-      // Draw vertical lines
-      for (let c = 0; c < cols; c++) {
-        ctx.beginPath();
-        ctx.moveTo(points[0][c].x, points[0][c].y);
-        for (let r = 1; r < rows; r++) {
-          const p = points[r][c];
-          ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    window.addEventListener('resize', initPoints);
-    initPoints();
-    animate();
-
-    return () => {
-      window.removeEventListener('resize', initPoints);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
+  useEffect(() => { setI(0); setSnap(true); }, [words]);
 
   return (
-    <section 
-      ref={containerRef}
-      onMouseMove={(e) => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (rect) {
-          mousePos.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        }
-      }}
-      className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-[#FBFBFB]"
-    >
-      {/* Background Interactive Mesh */}
-      <canvas ref={canvasRef} className="absolute inset-0 z-0 pointer-events-none" />
-
-      {/* Subtle radial overlay for depth - softened to ensure grid visibility at the bottom */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0)_0%,rgba(251,251,251,0.3)_100%)] z-1" />
-
-      {/* Main Content Area */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="container mx-auto px-6 md:px-20 z-10 pointer-events-none relative"
+    <span className="relative inline-block overflow-clip align-baseline text-accent-ink" style={{ height: '1.15em' }} aria-live="off">
+      <span className="invisible grid" aria-hidden>
+        {words.map(w => <span key={w} className="col-start-1 row-start-1 whitespace-nowrap pr-1">{w}</span>)}
+      </span>
+      <motion.span
+        className="absolute left-0 top-0 flex flex-col will-change-transform"
+        animate={{ y: `${-i * 1.15}em` }}
+        transition={snap ? { duration: 0 } : { duration: DUR.base, ease: EASE }}
+        onAnimationComplete={() => { if (i >= words.length) { setSnap(true); setI(0); } }}
       >
-        <div className="max-w-5xl">
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold leading-[1.1] text-[#47474F] whitespace-pre-wrap tracking-tight">
-            {displayText}
-            <span className="inline-block w-[3px] h-[0.8em] bg-[#47474F] ml-1 cursor-blink align-middle"></span>
-          </h1>
+        {list.map((w, k) => <span key={k} className="whitespace-nowrap" style={{ height: '1.15em' }}>{reduce ? (k === 0 ? w : null) : w}</span>)}
+      </motion.span>
+      <span className="sr-only">{words[i % words.length]}</span>
+    </span>
+  );
+};
 
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="mt-6 md:mt-8 flex flex-row items-center gap-3 md:gap-4 text-lg md:text-2xl font-semibold text-[#47474F]/60"
-          >
-            <span className="text-[#47474F] whitespace-nowrap">{focusingOn}</span>
-            <div className="h-[1.2em] overflow-hidden relative w-48 md:w-64">
-              <div 
-                className="absolute inset-0 transition-transform duration-700 ease-in-out"
-                style={{ transform: `translateY(-${currentWordIndex * 100}%)` }}
-              >
-                {words.map((word, i) => (
-                  <div key={i} className="h-full flex items-center text-[#B09E3A]">
-                    {word}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+const Hero: React.FC<{ t: T; ready: boolean }> = ({ t, ready }) => {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const textY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -150]);
+  const textO = useTransform(scrollYProgress, [0, 0.75], [1, reduce ? 1 : 0]);
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 140]);
+  const bgS = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.12]);
+
+  return (
+    <section id="home" ref={ref} className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-36">
+      <motion.div style={{ y: bgY, scale: bgS }} className="absolute inset-0"><FieldCanvas mode="grid" /></motion.div>
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_70%,transparent_30%,var(--bg)_100%)] opacity-70" />
+
+      {/* measurement details */}
+      <div aria-hidden className="ruler-y absolute bottom-0 left-3 top-24 hidden w-2 opacity-60 md:block" />
+      <div className="mono-label absolute inset-x-0 top-24 text-ink-2">
+        <div className="wrap flex justify-between">
+          <span>ECE / SJTU</span>
+          <span className="hidden sm:inline">31°N 121°E</span>
+          <span>FIG. 00 — 56px grid</span>
         </div>
+      </div>
+
+      <motion.div style={{ y: textY, opacity: textO }} className="wrap pointer-events-none relative z-10">
+        <MaskText as="h1" by="line" play={ready} delay={0.05} className="display t-hero max-w-[16ch] md:max-w-none" text={t.hero.greeting} />
+        <motion.p initial={{ opacity: 0, y: 12 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: DUR.base, ease: EASE, delay: 0.45 }} className="mono-label mt-6 text-ink-2">{t.hero.origin}</motion.p>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={ready ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: DUR.base, ease: EASE, delay: 0.55 }}
+          className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-1 md:mt-12"
+        >
+          <span className="mono-label text-ink-2">{t.hero.focusingOn}</span>
+          <span className="display text-[clamp(1.6rem,3.4vw,3.2rem)]"><WordRoll words={t.hero.words} /></span>
+        </motion.div>
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 1, duration: DUR.slow }} className="wrap mono-label relative z-10 mt-12 flex items-center gap-3 text-ink-2">
+        <span className="relative block h-10 w-px overflow-hidden bg-line"><span className="animate-scroll-line absolute inset-0 bg-ink" /></span>
+        {t.hero.scroll}
       </motion.div>
     </section>
   );
