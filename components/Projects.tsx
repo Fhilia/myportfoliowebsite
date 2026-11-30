@@ -1,104 +1,116 @@
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import ProjectVisual from './visuals/ProjectVisual';
+import MaskText from './MaskText';
+import Magnetic from './Magnetic';
+import { ClipReveal, Reveal, SectionMark } from './Reveal';
+import { projectsData } from '../data/projects';
+import { useMediaQuery } from '../lib/hooks';
+import { BREAKPOINTS, DUR, EASE } from '../tokens';
+import type { Lang, T } from '../i18n';
 
-import React from 'react';
-import { motion } from 'motion/react';
-import { revealVariants, containerVariants, itemVariants, buttonVariants } from './Reveal';
+interface Props { lang: Lang; t: T; onViewMoreClick: () => void; onProjectClick: (id: string) => void }
 
-interface ProjectsProps {
-  translations: any;
-  onViewMoreClick: () => void;
-  onProjectClick: (id: string) => void;
-}
+const Projects: React.FC<Props> = ({ lang, t, onViewMoreClick, onProjectClick }) => {
+  const reduce = useReducedMotion();
+  const desktop = useMediaQuery(BREAKPOINTS.lg);
+  const p = t.projects;
+  const items = [
+    { id: 'eng-solar-tracker', title: p.p1Title, desc: p.p1Desc, tag: t.projectsPage.engineering },
+    // Adiparagata ({ id: 'des-adiparagata', title: p.p2Title, desc: p.p2Desc, tag: t.projectsPage.design }) is left out of the featured list for now;
+    // its data, translations and AdiVisual are kept, so adding that line back here brings it back (then set the FIG. number in RunDashVisual to 03).
+    { id: 'eng-running-dashboard', title: p.p3Title, desc: p.p3Desc, tag: t.projectsPage.engineering },
+  ].map(i => ({ ...i, project: projectsData.find(x => x.id === i.id)! }));
 
-const Projects: React.FC<ProjectsProps> = ({ translations, onViewMoreClick, onProjectClick }) => {
-  const t = translations.projects;
   return (
-    <section id="projects" className="bg-[#111111] py-32 px-6 md:px-20 overflow-hidden relative">
-      {/* Decorative Grid Background */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ 
-        backgroundImage: `radial-gradient(circle, #888 1px, transparent 1px)`,
-        backgroundSize: '40px 40px'
-      }} />
-
-      <div className="max-w-7xl mx-auto space-y-24 relative z-10">
-        <motion.div 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={revealVariants}
-          className="flex flex-col md:flex-row md:items-end gap-8"
-        >
-          <div className="space-y-4">
-            <div className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">{t.caseStudies}</div>
-            <h2 className="text-5xl md:text-7xl font-extrabold text-white leading-none tracking-tighter">
-              {t.featured} <br/><span className="text-[#B09E3A]">{t.projects}</span>
-            </h2>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-          className="grid grid-cols-1 md:grid-cols-2 gap-12"
-        >
-          {[
-            { id: 'eng-solar-tracker', title: t.p1Title, desc: t.p1Desc, tag: 'Engineering' },
-            { id: 'des-adiparagata', title: t.p2Title, desc: t.p2Desc, tag: 'Design & Communication' }
-          ].map((proj, idx) => (
-            <motion.div 
-              key={idx} 
-              variants={itemVariants}
-              onClick={() => onProjectClick(proj.id)}
-              className="group relative aspect-[4/5] md:aspect-[1/1] rounded-[60px] overflow-hidden bg-[#1A1A1A] border border-white/5 cursor-pointer"
-            >
-              <div className="absolute inset-0 bg-[#B09E3A]/20 scale-110 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
-              <div className="absolute inset-0 flex flex-col justify-end p-8 md:p-12 pb-16 md:pb-24 z-20">
-                <div className="space-y-4 transform translate-y-12 group-hover:translate-y-0 transition-transform duration-500">
-                  <div className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold px-3 py-1 rounded-full w-fit uppercase tracking-widest whitespace-nowrap">
-                    {proj.tag}
-                  </div>
-                  <h3 className="text-3xl md:text-4xl font-bold text-white leading-tight">{proj.title}</h3>
-                  <p className="text-gray-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 max-w-sm text-sm md:text-base">
-                    {proj.desc}
-                  </p>
-                </div>
-              </div>
-              <div className="absolute top-12 right-12 w-16 h-16 bg-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all duration-500">
-                <svg className="w-8 h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        <motion.div 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={buttonVariants}
-          className="text-center pt-12"
-        >
-          <button 
-            onClick={onViewMoreClick}
-            className="text-white font-bold group flex items-center gap-6 mx-auto hover:text-[#B09E3A] transition-all duration-500 ease-out hover:scale-105 active:scale-95"
-          >
-            <span className="text-2xl uppercase tracking-tighter transition-all duration-500 group-hover:tracking-widest">
-              {t.viewMore}
-            </span>
-            <div className="w-12 h-12 border border-white/20 rounded-full flex items-center justify-center group-hover:border-[#B09E3A] transition-all duration-500 group-hover:translate-x-3 group-hover:bg-[#B09E3A]/5 group-hover:shadow-[0_0_30px_rgba(176,158,58,0.3)] relative overflow-hidden">
-              <svg className="w-6 h-6 transform transition-transform duration-500 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-              {/* Subtle sweep effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[sweep_1.5s_infinite] pointer-events-none" />
-            </div>
-          </button>
-        </motion.div>
+    <section id="projects" className="relative border-t border-line bg-bg-2">
+      <div className="wrap pt-[var(--section)]">
+        <SectionMark n="02" label={p.caseStudies} />
       </div>
+      {desktop && !reduce ? <Pinned lang={lang} t={t} items={items} onViewMoreClick={onViewMoreClick} onProjectClick={onProjectClick} /> : <Stacked lang={lang} t={t} items={items} onViewMoreClick={onViewMoreClick} onProjectClick={onProjectClick} />}
     </section>
   );
 };
+
+type Item = { id: string; title: string; desc: string; tag: string; project: (typeof projectsData)[number] };
+type SubProps = Props & { items: Item[] };
+
+const Heading: React.FC<{ t: T }> = ({ t }) => (
+  <MaskText as="h2" by="line" className="display t-h2" text={`${t.projects.featured}\n${t.projects.projects}`} />
+);
+
+/** Pinned storytelling: list on the left, preview swaps on the right while scroll progress drives the index. */
+const Pinned: React.FC<SubProps> = ({ lang, t, items, onViewMoreClick, onProjectClick }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const prog = useSpring(scrollYProgress, { stiffness: 200, damping: 30 });
+  useMotionValueEvent(scrollYProgress, 'change', v => setActive(Math.min(items.length - 1, Math.max(0, Math.floor(v * items.length * 0.999)))));
+  const cur = items[active];
+
+  return (
+    <div ref={ref} style={{ height: `${items.length * 90 + 40}vh` }}>
+      <div className="sticky top-0 flex h-[100svh] items-center">
+        <div className="wrap grid w-full items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div>
+            <Heading t={t} />
+            <ol className="relative mt-10 border-l border-line pl-6">
+              <motion.span aria-hidden style={{ scaleY: prog }} className="absolute -left-px top-0 h-full w-px origin-top bg-accent" />
+              {items.map((it, i) => (
+                <li key={it.id} className="py-4">
+                  <button onClick={() => onProjectClick(it.id)} className="group block w-full text-left" aria-label={it.title}>
+                    <span className="mono-label text-ink-2">0{i + 1} · {it.tag}</span>
+                    <span className={`display t-h3 mt-2 block transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-35'}`}>{it.title}</span>
+                    <span className={`grid transition-[grid-template-rows,opacity] duration-700 ease-out-expo ${i === active ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                      <span className="overflow-hidden"><span className="mt-3 block max-w-md leading-relaxed text-ink-2">{it.desc}</span></span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <ViewMore label={t.projects.viewMore} onClick={onViewMoreClick} />
+          </div>
+
+          <div className="relative aspect-[4/5] max-h-[72svh] w-full justify-self-center overflow-hidden border border-line lg:max-w-[560px]" style={{ background: '#0d0e11' }}>
+            <AnimatePresence initial={false}>
+              <motion.div key={cur.id} initial={{ clipPath: 'inset(100% 0% 0% 0%)' }} animate={{ clipPath: 'inset(0% 0% 0% 0%)' }} transition={{ duration: DUR.slow, ease: EASE }} className="absolute inset-0">
+                <ProjectVisual project={cur.project} t={t} lang={lang} className="h-full w-full" />
+              </motion.div>
+            </AnimatePresence>
+            <button onClick={() => onProjectClick(cur.id)} data-cursor={t.ui.view} aria-label={cur.title} className="absolute bottom-4 right-4 z-10 grid h-12 w-12 place-items-center rounded-full bg-accent text-on-accent transition-transform duration-500 ease-out-expo hover:scale-110"><ArrowUpRight size={20} /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Stacked: React.FC<SubProps> = ({ lang, t, items, onViewMoreClick, onProjectClick }) => (
+  <div className="wrap pb-[var(--section)] pt-14">
+    <Heading t={t} />
+    <div className="mt-12 grid gap-14 md:grid-cols-2">
+      {items.map((it, i) => (
+        <Reveal key={it.id} delay={i * 0.1}>
+          <button onClick={() => onProjectClick(it.id)} data-cursor={t.ui.view} className="group block w-full text-left">
+            <ClipReveal><div className="overflow-hidden border border-line"><ProjectVisual project={it.project} t={t} lang={lang} className="aspect-[4/5] w-full sm:aspect-[4/3]" /></div></ClipReveal>
+            <span className="mono-label mt-5 block text-ink-2">0{i + 1} · {it.tag}</span>
+            <span className="display t-h3 mt-2 block">{it.title}</span>
+            <span className="mt-3 block max-w-lg leading-relaxed text-ink-2">{it.desc}</span>
+          </button>
+        </Reveal>
+      ))}
+    </div>
+    <div className="mt-14"><ViewMore label={t.projects.viewMore} onClick={onViewMoreClick} /></div>
+  </div>
+);
+
+const ViewMore: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
+  <Magnetic className="mt-8">
+    <button onClick={onClick} className="btn btn-ghost group">
+      {label}<ArrowRight size={18} className="transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5" />
+    </button>
+  </Magnetic>
+);
 
 export default Projects;
