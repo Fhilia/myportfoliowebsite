@@ -58,7 +58,7 @@ const Roll: React.FC<{ active: boolean; past: boolean; delay?: number; className
   </div>
 );
 
-/** Photo / phone-frame holder with a scaleY curtain that closes and opens. */
+/** Photo / tablet-frame cover: a scaleY curtain that closes and opens. */
 const Curtain: React.FC<{ active: boolean; delay?: number }> = ({ active, delay = 0 }) => (
   <motion.span
     aria-hidden
@@ -70,7 +70,7 @@ const Curtain: React.FC<{ active: boolean; delay?: number }> = ({ active, delay 
   />
 );
 
-/** The photo's own width / height (null until it has loaded). Only used for the phone layout. */
+/** The image's own width / height (null until it has loaded, or when there is no src). Used for the phone photo layout and the tablet screen. */
 const useNaturalRatio = (src: string) => {
   const [natural, setNatural] = useState<number | null>(null);
   useEffect(() => {
@@ -83,8 +83,9 @@ const useNaturalRatio = (src: string) => {
   return natural;
 };
 
-/** Frame of a fixed `ratio`, as large as fits inside its (sized) parent, centred. */
-const FitFrame: React.FC<{ ratio: number; children: React.ReactNode }> = ({ ratio, children }) => {
+/** Frame of a fixed `ratio`, as large as fits inside its (sized) parent, centred.
+    `children` may be a function of the frame's width in px (the tablet uses it to size its bezel). */
+const FitFrame: React.FC<{ ratio: number; className?: string; frameStyle?: React.CSSProperties; radius?: number; children: React.ReactNode | ((w: number) => React.ReactNode) }> = ({ ratio, className = 'border border-line', frameStyle, radius, children }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -99,7 +100,9 @@ const FitFrame: React.FC<{ ratio: number; children: React.ReactNode }> = ({ rati
   const w = Math.min(box.w, box.h * ratio), h = w / ratio;
   return (
     <div ref={hostRef} className="absolute inset-0 grid place-items-center">
-      <div className="relative overflow-hidden border border-line" style={{ width: w, height: h }}>{children}</div>
+      <div className={`relative overflow-hidden ${className}`} style={{ width: w, height: h, ...(radius ? { borderRadius: w * radius } : null), ...frameStyle }}>
+        {typeof children === 'function' ? children(w) : children}
+      </div>
     </div>
   );
 };
@@ -118,14 +121,36 @@ const PhotoFrame: React.FC<{ media: Media; alt: string; curtain?: { active: bool
   );
 };
 
-const PhoneFrame: React.FC<{ src: string; position?: string; ratio?: number; alt: string; label: string }> = ({ src, position, ratio = 9 / 19, alt, label }) => (
-  <div className="relative mx-auto h-full max-w-full overflow-hidden rounded-[1.6rem] border border-line-strong bg-bg-2 p-1.5" style={{ aspectRatio: ratio, borderColor: 'var(--line-strong)' }}>
-    <MediaSlot src={src} position={position} alt={alt} label={label} className="h-full w-full rounded-[1.1rem]" />
-    <span aria-hidden className="absolute left-1/2 top-2.5 h-1 w-10 -translate-x-1/2 rounded-full bg-ink/30" />
-  </div>
-);
+const BEZEL = 0.022;  // tablet bezel thickness, as a share of the frame's width
+const CORNER = 0.035; // tablet corner radius, as a share of the frame's width
 
-type Media = StoryImage & { kind: 'photo' | 'phone'; label: string };
+/** Tablet: rounded dark bezel, a tiny camera dot, and a screen that holds the screenshot.
+    The screen takes the screenshot's own shape (read from the image's natural size on load), so the whole screenshot is visible, nothing is cropped.
+    With no image yet (placeholder, or while it loads) the screen is 4 / 3. The bezel is added around the screen, and the whole frame is
+    fitted inside the stage (FitFrame), so it never overflows. Everything scales with the frame, so on phones it just gets smaller. */
+const TABLET_FALLBACK_RATIO = 4 / 3;
+const TabletFrame: React.FC<{ src: string; position?: string; alt: string; label: string; curtain?: { active: boolean; delay: number } }> = ({ src, position, alt, label, curtain }) => {
+  const ratio = useNaturalRatio(src) ?? TABLET_FALLBACK_RATIO; // screen width / height
+  const outer = ratio / (1 - 2 * BEZEL + 2 * BEZEL * ratio);
+  return (
+    <FitFrame ratio={outer} className="border bg-bg-2" frameStyle={{ borderColor: 'var(--line-strong)' }} radius={CORNER}>
+      {w => {
+        const b = w * BEZEL, dot = Math.max(3, w * 0.007);
+        return (
+          <>
+            <div className="absolute overflow-hidden" style={{ inset: b, borderRadius: Math.min(w * 0.008, 6) }}>
+              <MediaSlot src={src} position={position} alt={alt} label={label} className="h-full w-full" />
+            </div>
+            <span aria-hidden className="absolute left-1/2 -translate-x-1/2 rounded-full bg-ink/30" style={{ top: Math.max(b / 2 - dot / 2, 1), width: dot, height: dot }} />
+            {curtain && <Curtain active={curtain.active} delay={curtain.delay} />}
+          </>
+        );
+      }}
+    </FitFrame>
+  );
+};
+
+type Media = StoryImage & { kind: 'photo' | 'tablet'; label: string };
 type Chapter = { key: string; big: string; small?: string; media?: Media };
 
 const useChapters = (t: T): Chapter[] => {
@@ -133,7 +158,7 @@ const useChapters = (t: T): Chapter[] => {
   return [
     { key: 'running', big: s.running, media: { kind: 'photo', ...STORY_MEDIA.running, label: h.addPhoto } },
     { key: 'hiking', big: s.hiking, media: { kind: 'photo', ...STORY_MEDIA.hiking, label: h.addPhoto } },
-    { key: 'building', big: s.building, small: s.buildingSmall, media: { kind: 'phone', ...STORY_MEDIA.building, label: h.addScreen } },
+    { key: 'building', big: s.building, media: { kind: 'tablet', ...STORY_MEDIA.building, label: h.addStoryScreen } },
     { key: 'finale', big: s.finale },
   ];
 };
@@ -347,10 +372,7 @@ const Pinned: React.FC<{ t: T }> = ({ t }) => {
                           {c.media.kind === 'photo' ? (
                             <PhotoFrame media={c.media} alt={c.big} curtain={{ active, delay: STORY.textStagger[2] }} />
                           ) : (
-                            <div className="relative h-full w-full">
-                              <PhoneFrame src={c.media.src} position={c.media.position} ratio={c.media.ratio} alt={c.big} label={c.media.label} />
-                              <Curtain active={active} delay={STORY.textStagger[2]} />
-                            </div>
+                            <TabletFrame src={c.media.src} position={c.media.position} alt={c.big} label={c.media.label} curtain={{ active, delay: STORY.textStagger[2] }} />
                           )}
                         </motion.div>
                       </div>
@@ -431,7 +453,7 @@ const Stacked: React.FC<{ t: T }> = ({ t }) => {
                   {c.media.kind === 'photo' ? (
                     <div className="relative h-[min(34rem,75svh)]"><PhotoFrame media={c.media} alt={c.big} /></div>
                   ) : (
-                    <div className="mx-auto h-[26rem] max-w-full"><PhoneFrame src={c.media.src} position={c.media.position} ratio={c.media.ratio} alt={c.big} label={c.media.label} /></div>
+                    <div className="relative h-[min(30rem,70svh)]"><TabletFrame src={c.media.src} position={c.media.position} alt={c.big} label={c.media.label} /></div>
                   )}
                 </div>
               )}

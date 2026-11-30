@@ -90,7 +90,8 @@ export const translations = {
       addPhoto: 'Add photo here',
       addScreen: 'Add app screen here',
       addImage: 'Add image here',
-      addScreenshot: 'Add dashboard screenshot here'
+      addScreenshot: 'Add dashboard screenshot here',
+      addStoryScreen: 'Add screenshot here'
     },
     // "A little bit about me…" pinned scroll story (components/AboutStory.tsx). The three dots are added by the component.
     story: {
@@ -100,7 +101,6 @@ export const translations = {
       runningSmall: "I've run a half marathon.",
       hiking: 'I love hiking and being in nature.',
       building: 'I like building things.',
-      buildingSmall: 'Vibe coding is how I try out new ideas.',
       finale: "I like learning things I'm not good at yet.",
       km: 'KM',
       trail: 'Progress through the story'
@@ -115,7 +115,8 @@ export const translations = {
       gallery: 'Gallery',
       captionPlaceholder: 'Add a caption here.',
       backToProjects: 'All projects',
-      viewRepo: 'View code on GitHub',
+      viewRepo: 'View on GitHub',
+      openDemo: 'Open live demo',
       step: 'Step'
     },
     footer: 'All rights reserved.'
@@ -209,7 +210,8 @@ export const translations = {
       addPhoto: '在此添加照片',
       addScreen: '在此添加应用截图',
       addImage: '在此添加图片',
-      addScreenshot: '在此添加看板截图' // CN: review
+      addScreenshot: '在此添加看板截图', // CN: review
+      addStoryScreen: '在此添加截图' // CN: review
     },
     // CN: review all strings in story (written by Claude, not yet checked by a native speaker)
     story: {
@@ -219,7 +221,6 @@ export const translations = {
       runningSmall: '我跑过半程马拉松。', // CN: review
       hiking: '我热爱徒步，也喜欢亲近大自然。', // CN: review
       building: '我喜欢动手做东西。', // CN: review
-      buildingSmall: 'Vibe coding 是我尝试新想法的方式。', // CN: review
       finale: '我喜欢学习自己还不擅长的事情。', // CN: review
       km: '公里', // CN: review
       trail: '故事进度' // CN: review
@@ -234,7 +235,8 @@ export const translations = {
       gallery: '图集',
       captionPlaceholder: '请在此添加图片说明。',
       backToProjects: '所有项目',
-      viewRepo: '在 GitHub 上查看代码', // CN: review
+      viewRepo: '在 GitHub 上查看', // CN: review
+      openDemo: '打开在线演示', // CN: review
       step: '步骤'
     },
     footer: '版权所有。'

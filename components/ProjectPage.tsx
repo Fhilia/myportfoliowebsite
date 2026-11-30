@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, Download, Github } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Download, Github, Globe } from 'lucide-react';
 import MaskText from './MaskText';
 import MediaSlot from './MediaSlot';
 import { ClipReveal, Reveal } from './Reveal';
@@ -25,6 +25,12 @@ const ProjectPage: React.FC<Props> = ({ project, lang, t, onBack, onOpen }) => {
   const en = lang === 'en';
   const title = en ? project.title : project.title_cn;
   const d = project.details;
+  // "My role" is hidden completely (no placeholder) when there is no role text in the current language
+  const role = ((en ? d.role : d.role_cn) ?? '').trim();
+  const showRole = role !== '';
+  const outcome = (en ? d.outcome : d.outcome_cn) ?? '';
+  // "What I learned" is hidden completely (no placeholder) when there is no text in the current language
+  const learned = ((en ? d.learned : d.learned_cn) ?? '').trim();
   // empty image slots are hidden: only images that have a src are shown (add a src in data/media.ts and it appears)
   const gallery = (PROJECT_GALLERY[project.id] ?? []).filter(g => g.src);
   const steps = bullets(en ? d.whatIDid : d.whatIDid_cn);
@@ -43,14 +49,15 @@ const ProjectPage: React.FC<Props> = ({ project, lang, t, onBack, onOpen }) => {
         </button>
         <div className="mono-label flex items-center gap-3 text-ink-2"><span>{catLabel}</span><span aria-hidden>/</span><span>{project.year}</span></div>
         <MaskText as="h1" by="word" text={title} className="display t-hero mt-6 max-w-[20ch]" />
-        <motion.dl initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slow, ease: EASE, delay: 0.3 }} className="mt-14 grid gap-8 border-y border-line py-8 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr]">
-          <div><dt className="mono-label mb-3 text-ink-2">{pj.role}</dt><dd className="text-sm leading-relaxed text-ink-2">{pj.rolePlaceholder}</dd></div>
+        <motion.dl initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slow, ease: EASE, delay: 0.3 }} className={`mt-14 grid gap-8 border-y border-line py-8 sm:grid-cols-2 ${showRole ? 'lg:grid-cols-[1fr_1fr_2fr]' : 'lg:grid-cols-[1fr_3fr]'}`}>
+          {showRole && <div><dt className="mono-label mb-3 text-ink-2">{pj.role}</dt><dd className="text-base leading-relaxed">{role}</dd></div>}
           <div><dt className="mono-label mb-3 text-ink-2">{pp.year}</dt><dd className="display text-2xl">{project.year}</dd></div>
           <div><dt className="mono-label mb-3 text-ink-2">{pp.tools}</dt><dd className="flex flex-wrap gap-2">{d.tools.map(x => <span key={x} className="mono-label rounded-full border px-3 py-1.5" style={{ borderColor: 'var(--line-strong)' }}>{x}</span>)}</dd></div>
         </motion.dl>
-        {project.github && (
-          <Reveal delay={0.4} className="mt-8">
-            <a href={project.github} target="_blank" rel="noopener noreferrer" className="btn btn-ghost"><Github size={18} aria-hidden />{pj.viewRepo}<ArrowUpRight size={18} aria-hidden /></a>
+        {(project.demo || project.github) && (
+          <Reveal delay={0.4} className="mt-8 flex flex-wrap gap-3">
+            {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer" className="btn btn-solid"><Globe size={18} aria-hidden />{pj.openDemo}<ArrowUpRight size={18} aria-hidden /></a>}
+            {project.github && <a href={project.github} target="_blank" rel="noopener noreferrer" className="btn btn-ghost"><Github size={18} aria-hidden />{pj.viewRepo}<ArrowUpRight size={18} aria-hidden /></a>}
           </Reveal>
         )}
       </header>
@@ -99,13 +106,17 @@ const ProjectPage: React.FC<Props> = ({ project, lang, t, onBack, onOpen }) => {
           </ol>
         </Block>
 
-        <Block n={num()} label={pp.outcome}>
-          <Reveal><p className="max-w-3xl text-lg leading-relaxed md:text-xl">{en ? d.outcome : d.outcome_cn}</p></Reveal>
-        </Block>
+        {outcome && (
+          <Block n={num()} label={pp.outcome}>
+            <Reveal><p className="max-w-3xl text-lg leading-relaxed md:text-xl">{outcome}</p></Reveal>
+          </Block>
+        )}
 
-        <Block n={num()} label={pj.learned}>
-          <Reveal><p className="max-w-3xl border border-dashed p-6 text-ink-2" style={{ borderColor: 'var(--line-strong)' }}>{pj.learnedPlaceholder}</p></Reveal>
-        </Block>
+        {learned && (
+          <Block n={num()} label={pj.learned}>
+            <Reveal><p className="max-w-3xl text-lg leading-relaxed md:text-xl">{learned}</p></Reveal>
+          </Block>
+        )}
       </div>
 
       <footer className="border-t border-line bg-bg-2">
